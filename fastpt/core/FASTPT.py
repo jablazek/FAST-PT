@@ -1348,8 +1348,7 @@ class FASTPT:
         P_22F, P_22G = self._apply_extrapolation(P_22F, P_22G)
         P_13G = P_IA_13G(self.k_original,P,)
         P_13F = P_IA_13F(self.k_original, P)
-        P_0tE = P_22G-P_22F+P_13G-P_13F
-        P_0tE = 2*P_0tE
+        P_0tE = P_22G-P_22F+(P_13G-P_13F)/2
         self.cache.set(P_0tE, "P_0tE", hash_key, P_hash)
         return P_0tE
     
