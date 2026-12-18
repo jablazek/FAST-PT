@@ -166,6 +166,10 @@ class FASTPT:
             self.EK = k_extend(k, low_extrap, high_extrap)
             k = self.EK.extrap_k()
             self.extrap = True
+            if verbose:
+                print("WARNING: With extrapolation on, the loop integrals are computed on the extrapolated k grid "
+                      "and trimmed back to the input range. "
+                      "Expect some numerical noise near the high-k end of the output.")
 
         self.low_extrap = low_extrap
         self.high_extrap = high_extrap
@@ -666,6 +670,15 @@ class FASTPT:
             return args if len(args) > 1 else args[0]
         return [self.EK.PK_original(var)[1] for var in args] if len(args) > 1 else self.EK.PK_original(args[0])[1]
 
+    def _extend_P(self, P):
+        """P on the extrapolated grid k_extrap, using the same power-law extensions as J_k_scalar.
+        For terms that integrate P directly instead of using the Ps returned by J_k_scalar."""
+        if self.low_extrap is not None:
+            P = self.EK.extrap_P_low(P)
+        if self.high_extrap is not None:
+            P = self.EK.extrap_P_high(P)
+        return P
+
     def _hash_arrays(self, arrays):
         """Helper function to create a hash from multiple numpy arrays or scalars"""
         if arrays is None: 
@@ -1062,7 +1075,7 @@ class FASTPT:
         hash_key, P_hash = self._create_hash_key("P_Btype2", None, P, None, None)
         result = self.cache.get("P_Btype2", hash_key)
         if result is not None: return result
-        P_Btype2 = P_IA_B(self.k_original, P)
+        P_Btype2 = self._apply_extrapolation(P_IA_B(self.k_extrap, self._extend_P(P)))
         P_Btype2 = 4 * P_Btype2
         self.cache.set(P_Btype2, "P_Btype2", hash_key, P_hash)
         return P_Btype2
@@ -1283,8 +1296,7 @@ class FASTPT:
         hash_key, P_hash = self._create_hash_key("P_deltaE2", None, P, None, None)
         result = self.cache.get("P_deltaE2", hash_key)
         if result is not None: return result
-        P_deltaE2 = P_IA_deltaE2(self.k_original, P)
-        #Add extrap?
+        P_deltaE2 = self._apply_extrapolation(P_IA_deltaE2(self.k_extrap, self._extend_P(P)))
         P_deltaE2 = 2 * P_deltaE2
         self.cache.set(P_deltaE2, "P_deltaE2", hash_key, P_hash)
         return P_deltaE2
@@ -1548,9 +1560,10 @@ class FASTPT:
 
         A1, A3, A5, B0, B2, B4, B6 = self._apply_extrapolation(A1, A3, A5, B0, B2, B4, B6)
 
-        P_Ap1 = RSD_P_Ap1(self.k_original, P, f)
-        P_Ap3 = RSD_P_Ap3(self.k_original, P, f)
-        P_Ap5 = RSD_P_Ap5(self.k_original, P, f)
+        P_extended = self._extend_P(P)
+        P_Ap1 = self._apply_extrapolation(RSD_P_Ap1(self.k_extrap, P_extended, f))
+        P_Ap3 = self._apply_extrapolation(RSD_P_Ap3(self.k_extrap, P_extended, f))
+        P_Ap5 = self._apply_extrapolation(RSD_P_Ap5(self.k_extrap, P_extended, f))
 
         return A1, A3, A5, B0, B2, B4, B6, P_Ap1, P_Ap3, P_Ap5
 
