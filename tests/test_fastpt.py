@@ -402,12 +402,10 @@ def test_eft_density_matches_spt(regularize, pad_factor):
     """2*(I11 + J1) reproduces the SPT one-loop in both regularization
     conventions, since the counterterms cancel in the sum. The unregularized
     I11 comes from the tensor path, which needs much more zero padding."""
-    from fastpt.utils.matter_power_spt import P_22, P_13_reg
     k = np.loadtxt(data_path)[:, 0]
     fpt = FASTPT(k, low_extrap=-5, high_extrap=3, n_pad=int(pad_factor * len(k)))
 
-    Ps, P22_reg = P_22(k, P, None, C_window, int(0.5 * len(k)))
-    ref = P22_reg + P_13_reg(k, Ps)
+    ref = fpt.one_loop_dd(P, C_window=C_window)[0]      # P22 + P13 on the same grid and extrapolation
     out = fpt.eft_integrals(P, C_window=C_window, regularize=regularize)
     I11, J1 = out[0], out[6]
     sum = 2 * (out[0] + out[6])                      # 2*(I11 + J1)
